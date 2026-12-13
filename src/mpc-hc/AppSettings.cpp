@@ -138,6 +138,7 @@ CAppSettings::CAppSettings()
     , idAudioLang(0)
     , idSubtitlesLang(0)
     , fClosedCaptions(false)
+    , nSubPicQueueSize(0)
     , iDSVideoRendererType(VIDRNDT_DS_VMR7)
     , fD3DFullscreen(false)
     , fLaunchfullscreen(false)
@@ -315,6 +316,7 @@ CAppSettings::CAppSettings()
     , LastGPUCheck(0)
     , gpuid1(L"")
     , gpuid2(L"")
+    , gpudriver1(L"")
 {
     // Internal source filter
 #if INTERNAL_SOURCEFILTER_AC3
@@ -1472,6 +1474,7 @@ void CAppSettings::SaveSettings(bool write_full_history /* = false */)
     pApp->WriteProfileInt(IDS_R_SETTINGS, L"LastGPUCheck", LastGPUCheck);
     pApp->WriteProfileString(IDS_R_SETTINGS, L"GPUID1", gpuid1);
     pApp->WriteProfileString(IDS_R_SETTINGS, L"GPUID2", gpuid2);
+    pApp->WriteProfileString(IDS_R_SETTINGS, L"GPUDriver1", gpudriver1);
 
     if (fKeepHistory && write_full_history) {
         MRU.SaveMediaHistory();
@@ -2438,6 +2441,7 @@ void CAppSettings::LoadSettings()
     LastGPUCheck = pApp->GetProfileInt(IDS_R_SETTINGS, L"LastGPUCheck", 0);
     gpuid1 = pApp->GetProfileString(IDS_R_SETTINGS, L"GPUID1", L"");
     gpuid2 = pApp->GetProfileString(IDS_R_SETTINGS, L"GPUID2", L"");
+    gpudriver1 = pApp->GetProfileString(IDS_R_SETTINGS, L"GPUDriver1", L"");
 
     int hoursSinceEpoch = std::chrono::duration_cast<std::chrono::hours>(std::chrono::system_clock::now().time_since_epoch()).count();
     bool check_gpu = !LastGPUCheck || LastGPUCheck == 0xDEAD;
@@ -2459,6 +2463,7 @@ void CAppSettings::LoadSettings()
         CString previous_gpuid1 = gpuid1;
         gpuid1 = gpuinfo.GetCount() >= 1 ? gpuinfo.GetGPUID1() : CString();
         gpuid2 = gpuinfo.GetCount() >= 2 ? gpuinfo.GetGPUID2() : CString();
+        gpudriver1 = gpuinfo.GetCount() >= 1 ? gpuinfo.gpu1.GetDriverVersionString() : CString();
 
         LastGPUCheck = hoursSinceEpoch;
         if (pApp->IsUsingRegistry()) {
@@ -2618,7 +2623,7 @@ void CAppSettings::UpdateRenderersData(bool fSave)
 
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("ResetDevice"), r.fResetDevice);
 
-        pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_SPCSIZE, r.subPicQueueSettings.nSize);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_SPCSIZE, nSubPicQueueSize);
         pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_SPCMAXRESX, r.subPicQueueSettings.nMaxResX);
         pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_SPCMAXRESY, r.subPicQueueSettings.nMaxResY);
         pApp->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_DISABLE_SUBTITLE_ANIMATION, r.subPicQueueSettings.bDisableSubtitleAnimation);
@@ -2699,7 +2704,8 @@ void CAppSettings::UpdateRenderersData(bool fSave)
 
         r.fResetDevice = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("ResetDevice"), FALSE);
 
-        r.subPicQueueSettings.nSize = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SPCSIZE, 0);
+        nSubPicQueueSize = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SPCSIZE, 0);
+        r.subPicQueueSettings.nSize = nSubPicQueueSize;
         r.subPicQueueSettings.nMaxResX = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SPCMAXRESX, 2560);
         r.subPicQueueSettings.nMaxResY = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SPCMAXRESY, 1440);
         if (r.subPicQueueSettings.nMaxResX < 600 || r.subPicQueueSettings.nMaxResY < 480) {
@@ -4230,12 +4236,7 @@ CRenderersData* GetRenderersData() {
 
 CRenderersSettings& GetRenderersSettings() {
     auto& s = AfxGetAppSettings();
-    if (s.m_RenderersSettings.subPicQueueSettings.nSize > 0) {
-        // queue does not work properly with libass
-        if (s.bRenderSSAUsingLibass || s.bRenderSRTUsingLibass) {
-            s.m_RenderersSettings.subPicQueueSettings.nSize = 0;
-        }
-    }
+    s.m_RenderersSettings.subPicQueueSettings.nSize = s.nSubPicQueueSize;
     return s.m_RenderersSettings;
 }
 

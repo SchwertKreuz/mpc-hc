@@ -98,6 +98,7 @@
 
 #include <mvrInterfaces.h>
 #include <IMPCVRSubclassReplacement.h>
+#include <FilterInterfaces.h>
 
 #include <Il21dec.h>
 #include <dvdevcod.h>
@@ -1087,6 +1088,7 @@ LRESULT CMainFrame::OnLAVPropPageCallback(WPARAM, LPARAM lParam)
 
 void CMainFrame::OnDestroy()
 {
+    CrashReporter::LogEvent(CrashEvent::Destroy);
     WTSUnRegisterSessionNotification();
     ShowTrayIcon(false);
     m_dropTarget.Revoke();
@@ -1273,6 +1275,7 @@ LRESULT CMainFrame::OnHelpPromptAddr(WPARAM wParam, LPARAM lParam)
 
 void CMainFrame::OnClose()
 {
+    CrashReporter::LogEvent(CrashEvent::Close);
     CAppSettings& s = AfxGetAppSettings();
 
     if (m_nDeferredActionDepth > 0 || m_pOptionsSheet) {
@@ -1334,7 +1337,7 @@ void CMainFrame::OnClose()
 
     m_OSD.OnHide();
 
-    m_api.m_media_trans_control.close();
+    m_api.m_media_trans_control.close(true);
 
     if (UpdateCachedMediaState() == State_Running) {
         MediaControlPause(true);
@@ -4423,6 +4426,7 @@ LRESULT CMainFrame::OnFilePostOpenmedia(WPARAM wParam, LPARAM lParam)
             FLUSH_LOGGER();
         }
         ASSERT(FALSE);
+        delete (OpenMediaData*)lParam;
         return 1;
     }
 
@@ -5492,18 +5496,19 @@ void CMainFrame::OnDropFiles(std::list<CStringW>& slFiles, DROPEFFECT dropEffect
             CString statusmsg(static_cast<LPCTSTR>(fn));
             SendStatusMessage(statusmsg + ResStr(IDS_SUB_LOADED_SUCCESS), 3000);
         } else {
-            SendStatusMessage(_T("Failed to load subtitle file"), 3000, true);
+            SendStatusMessage(_T("Failed to load subtitle file"), 3000, true, true);
         }
         return;
     }
 
-    if (GetMediaState() == State_Running) {
+    // an append leaves the current file playing
+    if (!bAppend && GetMediaState() == State_Running) {
         MediaControlPause(true);
     }
 
     // load http url with youtube-dl, if available
     if (m_cmdline.CanSendToYoutubeDL(slFiles.front())) {
-        if (!CloseMediaBeforeOpen()) {
+        if (!bAppend && !CloseMediaBeforeOpen()) {
             return;
         }
         if (m_cmdline.ProcessYoutubeDLURL(slFiles.front(), bAppend)) {
@@ -6882,6 +6887,7 @@ void CMainFrame::OnViewOptions()
 
 void CMainFrame::OnPlayPlay()
 {
+    CrashReporter::LogEvent(CrashEvent::Play);
     const CAppSettings& s = AfxGetAppSettings();
 
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::DELAY_PLAYPAUSE_AFTER_AUTOCHANGE_MODE);
@@ -7025,6 +7031,7 @@ void CMainFrame::OnPlayPlay()
 
 void CMainFrame::OnPlayPause()
 {
+    CrashReporter::LogEvent(CrashEvent::Pause);
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::DELAY_PLAYPAUSE_AFTER_AUTOCHANGE_MODE);
     m_bOpeningInAutochangedMonitorMode = false;
     m_bPausedByMinimize = false;
@@ -7083,6 +7090,7 @@ void CMainFrame::OnPlayStop()
 
 void CMainFrame::OnPlayStop(bool is_closing)
 {
+    CrashReporter::LogEvent(CrashEvent::Stop);
     m_timerOneTime.Unsubscribe(TimerOneTimeSubscriber::DELAY_PLAYPAUSE_AFTER_AUTOCHANGE_MODE);
     m_bOpeningInAutochangedMonitorMode = false;
     m_bPausedForAutochangeMonitorMode = false;
@@ -8786,13 +8794,6 @@ void CMainFrame::OnHelpDonate()
 
 //////////////////////////////////
 
-static BOOL CALLBACK MonitorEnumProc(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData)
-{
-    std::vector<HMONITOR>* ml = (std::vector<HMONITOR>*)dwData;
-    ml->push_back(hMonitor);
-    return TRUE;
-}
-
 void CMainFrame::SetDefaultWindowRect(int iMonitor)
 {
     const CAppSettings& s = AfxGetAppSettings();
@@ -9257,6 +9258,8 @@ void CMainFrame::ToggleFullscreen(bool fToNearest, bool fSwitchScreenResWhenHasT
         return; //swallow request if we are in the delay period
     }
 
+    CrashReporter::LogEvent(CrashEvent::Fullscreen, m_fFullScreen ? 0 : 1);
+
     CMonitors monitors;
     CMonitor defaultMonitor = monitors.GetPrimaryMonitor();
     CMonitor currentMonitor = monitors.GetNearestMonitor(this);
@@ -9499,6 +9502,7 @@ void CMainFrame::ToggleD3DFullscreen(bool fSwitchScreenResWhenHasTo)
         bool bIsFullscreen = false;
         m_graph.m_pD3DFSC->GetD3DFullscreen(&bIsFullscreen);
         s.fLastFullScreen = !bIsFullscreen;
+        CrashReporter::LogEvent(CrashEvent::D3DFullscreen, bIsFullscreen ? 0 : 1);
 
         m_OSD.Stop();
 
@@ -11695,6 +11699,7 @@ void CMainFrame::OpenSetupInfoBar(bool bClear /*= true*/)
         bRecalcLayout |= m_wndInfoBar.SetLine(StrRes(IDS_INFOBAR_TITLE), title);
         bRecalcLayout |= UpdateChapterInInfoBar(false);
         bRecalcLayout |= m_wndInfoBar.SetLine(StrRes(IDS_INFOBAR_AUTHOR), author);
+        bRecalcLayout |= m_wndInfoBar.SetLine(StrRes(IDS_INFOBAR_ALBUM), GetAlbumTag());
         bRecalcLayout |= m_wndInfoBar.SetLine(StrRes(IDS_INFOBAR_COPYRIGHT), copyright);
         bRecalcLayout |= m_wndInfoBar.SetLine(StrRes(IDS_INFOBAR_RATING), rating);
         bRecalcLayout |= m_wndInfoBar.SetLine(StrRes(IDS_INFOBAR_DESCRIPTION), description);
@@ -12335,6 +12340,7 @@ bool CMainFrame::OpenMediaPrivate(std::unique_ptr<OpenMediaData> pOMD)
         if (USE_LOGGER(s)) {
             PLAYER_LOG(_T("CMainFrame::OpenMediaPrivate - filter graph has been created"));
         }
+        CrashReporter::LogEvent(CrashEvent::GraphBuilt);
 
         m_graph.m_pGB->FindInterface(IID_PPV_ARGS(&m_graph.m_pCAP), TRUE);
         m_graph.m_pGB->FindInterface(IID_PPV_ARGS(&m_graph.m_pCAP2), TRUE);
@@ -12614,8 +12620,12 @@ bool CMainFrame::OpenMediaPrivate(std::unique_ptr<OpenMediaData> pOMD)
         if (!m_bOpenedThroughThread) {
             ASSERT(GetCurrentThreadId() == AfxGetApp()->m_nThreadID);
             OnFilePostOpenmedia(args.first, args.second);
-        } else {
-            PostMessage(WM_POSTOPEN, args.first, args.second);
+        } else if (!PostMessage(WM_POSTOPEN, args.first, args.second)) {
+            if (USE_LOGGER(s)) {
+                PLAYER_LOG(_T("CMainFrame::OpenMediaPrivate - failed to post WM_POSTOPEN (error %lu)"), GetLastError());
+                FLUSH_LOGGER();
+            }
+            delete (OpenMediaData*)args.second;
         }
     } else if (!m_fOpeningAborted) {
         if (USE_LOGGER(s)) {
@@ -12626,8 +12636,12 @@ bool CMainFrame::OpenMediaPrivate(std::unique_ptr<OpenMediaData> pOMD)
         if (!m_bOpenedThroughThread) {
             ASSERT(GetCurrentThreadId() == AfxGetApp()->m_nThreadID);
             OnOpenMediaFailed(args.first, args.second);
-        } else {
-            PostMessage(WM_OPENFAILED, args.first, args.second);
+        } else if (!PostMessage(WM_OPENFAILED, args.first, args.second)) {
+            if (USE_LOGGER(s)) {
+                PLAYER_LOG(_T("CMainFrame::OpenMediaPrivate - failed to post WM_OPENFAILED (error %lu)"), GetLastError());
+                FLUSH_LOGGER();
+            }
+            delete (OpenMediaData*)args.second;
         }
     } else {
         m_bOpenMediaActive = false;
@@ -12652,10 +12666,14 @@ void CMainFrame::CloseMediaPrivate()
 
     ULONGLONG tc1 = GetTickCount64();
 
+    // Steps through teardown, where renderer and driver objects are released
+    CrashReporter::LogEvent(CrashEvent::CloseStep, 1);
+
     // Stop the graph before releasing it.
     // Stopping can block indefinitely on a stuck source filter (e.g. an unresponsive network stream)
     // The graph worker thread can be utilized to catch such deadlocks
     MediaControlStop(true);
+    CrashReporter::LogEvent(CrashEvent::CloseStep, 2);
 
     m_CachedFilterState = -1;
 
@@ -12756,6 +12774,7 @@ void CMainFrame::CloseMediaPrivate()
         m_graph.m_pGB.Release();
     }
     TRACE(_T("Releasing graph builder complete\n"));
+    CrashReporter::LogEvent(CrashEvent::CloseStep, 3);
 
     ULONGLONG tc2 = GetTickCount64();
 
@@ -12771,6 +12790,7 @@ void CMainFrame::CloseMediaPrivate()
     m_lastOMD.reset();
 	
 	m_FontInstaller.UninstallFonts();
+    CrashReporter::LogEvent(CrashEvent::CloseStep, 4);
 
     ULONGLONG tc3 = GetTickCount64();
 
@@ -13887,7 +13907,7 @@ int CMainFrame::GetCurrentAudioTrackIdx(CString *pstrName)
 
     if (GetLoadState() == MLS::LOADED && GetPlaybackMode() == PM_FILE && m_graph.m_pGB) {
         DWORD cStreams = 0;
-        if (m_graph.m_pAudioSwitcherSS && SUCCEEDED(m_graph.m_pAudioSwitcherSS->Count(&cStreams))) {
+        if (m_graph.m_pAudioSwitcherSS && SUCCEEDED(m_graph.m_pAudioSwitcherSS->Count(&cStreams)) && cStreams > 0) {
             for (int i = 0; i < (int)cStreams; i++) {
                 DWORD dwFlags = 0;
                 CComHeapPtr<WCHAR> pName;
@@ -13902,8 +13922,10 @@ int CMainFrame::GetCurrentAudioTrackIdx(CString *pstrName)
                     break;
                 }
             }
+        } else {
+            // without the audio switcher the splitter selects the audio stream
+            return m_graph.GetEnabledNavStream(1, pstrName);
         }
-        // ToDo: use m_graph.m_pSplitterSS
     }
     return -1;
 }
@@ -14159,6 +14181,22 @@ void CMainFrame::DoSeekTo(REFERENCE_TIME rtPos, bool bShowOSD /*= true*/)
     }
 
     m_api.SendCurrentPositionToApi(true);
+}
+
+void CMainFrame::ResetChapterBag()
+{
+    m_pCB.Release();
+    m_pCB = DEBUG_NEW CDSMChapterBag(nullptr, nullptr);
+}
+
+bool CMainFrame::IsGraphThreadRunning() const
+{
+    return m_pGraphThread && m_pGraphThread->m_hThread;
+}
+
+BOOL CMainFrame::PostGraphThreadMessage(UINT message, WPARAM wParam, LPARAM lParam)
+{
+    return m_pGraphThread->PostThreadMessage(message, wParam, lParam);
 }
 
 void CMainFrame::CleanGraph()
@@ -14580,13 +14618,16 @@ bool CMainFrame::ResetDevice()
         PLAYER_LOG(_T("CMainFrame::ResetDevice"));
         FLUSH_LOGGER();
     }
+    CrashReporter::LogEvent(CrashEvent::ResetDevice, 0);
     if (m_previewGraph.m_pCAP2) {
         m_previewGraph.m_pCAP2->ResetDevice();
     }
+    bool ok = true;
     if (m_graph.m_pCAP) {
-        return m_graph.m_pCAP->ResetDevice();
+        ok = m_graph.m_pCAP->ResetDevice();
     }
-    return true;
+    CrashReporter::LogEvent(CrashEvent::ResetDevice, ok ? 1 : -1);
+    return ok;
 }
 
 bool CMainFrame::DisplayChange()
@@ -14798,15 +14839,6 @@ void CMainFrame::CloseMediaInternal(bool bNextIsQueued/* = false*/, bool bPendin
         }
     }
 
-    MSG msg;
-    // purge possible queued graph events
-    while (PeekMessage(&msg, nullptr, WM_GRAPHNOTIFY, WM_GRAPHNOTIFY, PM_REMOVE)) {
-        TRACE(L"Purged queued graph event\n");
-    }
-    if (PeekMessage(&msg, nullptr, WM_RESET_DEVICE, WM_RESET_DEVICE, PM_REMOVE)) {
-        TRACE(L"Purged queued WM_RESET_DEVICE\n");
-    }
-
     // delay showing auto-hidden controls if new media is queued
     if (bNextIsQueued) {
         m_controls.DelayShowNotLoaded(true);
@@ -14814,6 +14846,7 @@ void CMainFrame::CloseMediaInternal(bool bNextIsQueued/* = false*/, bool bPendin
         m_controls.DelayShowNotLoaded(false);
     }
 
+    MSG msg;
     std::list<MSG> postponedmsg;
 
     // abort if loading
@@ -14858,14 +14891,13 @@ void CMainFrame::CloseMediaInternal(bool bNextIsQueued/* = false*/, bool bPendin
             DWORD dwWait;
             HANDLE handle = m_evOpenPrivateFinished;
             ULONGLONG waitdur = 6000ULL;
+            if (app_closing) {
+                waitdur += 12000ULL;
+            }
             ULONGLONG tckill = GetTickCount64() + waitdur;
             bool killprocess = true;
             bool processmsg = true;
             bool extendedwait = false;
-            if (app_closing) {
-                waitdur += 12000ULL;
-            }
-            int pm = 0;
             bool file_checked = false;
             while (processmsg) {
                 dwWait = MsgWaitForMultipleObjects(1, &handle, FALSE, (DWORD)std::min(waitdur, 1500ULL), QS_POSTMESSAGE | QS_SENDMESSAGE);
@@ -14878,36 +14910,15 @@ void CMainFrame::CloseMediaInternal(bool bNextIsQueued/* = false*/, bool bPendin
                         break;
                     case WAIT_OBJECT_0 + 1:
                         // we have a message - peek and dispatch it
-                        pm = 0;
-                        while ((pm++ < 3) && PeekMessage(&msg, (HWND)-1, 0, 0, PM_REMOVE)) {
+                        while (PeekMessage(&msg, NULL, WM_RESET_DEVICE, WM_OSD_DRAW, PM_REMOVE)) {
+                            TRACE(_T("WM during graph abort: msg=0x%x wp=%llu lp=%ld\n"), msg.message, msg.wParam, msg.lParam);
                             if (msg.message == WM_QUIT) {
                                 processmsg = false;
-                            } else if (msg.message == 0) {
-                                // ignore
-                            } else if (msg.message == WM_GRAPHNOTIFY || msg.message == WM_RESET_DEVICE) {
-                                // ignore
-                            } else if (msg.message == WM_POSTOPEN || msg.message == WM_OPENFAILED) {
-                                // ignore
                             } else if (msg.message == WM_OSD_HIDE) {
                                 DispatchMessage(&msg);
-                            } else if (msg.message == WM_OSD_DRAW) {
-                                // ignore
-                            } else if (msg.message == WM_CLOSE) {
-                                if (bNextIsQueued) {
-                                    processmsg = false;
-                                } else {
-                                    // postpone
-                                    postponedmsg.push_front(msg);
-                                }
-                            } else if (msg.message == WM_SYSCOMMAND || msg.message == WM_APPCOMMAND || msg.message == WM_DISPLAYCHANGE || msg.message >= WM_APP && msg.message < WM_APP + 100) {
-                                // postpone
-                                postponedmsg.push_front(msg);
-                            } else {
-                                if (msg.message != WM_PAINT && msg.message != WM_KEYUP && msg.message != WM_MOUSEMOVE && msg.message != 0xc03e) {
-                                    TRACE(_T("Dispatch WM during graph abort: msg=0x%x wp=%llu lp=%ld\n"), msg.message, msg.wParam, msg.lParam);
-                                }
-                                TranslateMessage(&msg);
-                                DispatchMessage(&msg);
+                            } else if (msg.message == WM_SAVESETTINGS) {
+                                 // postpone
+                                 postponedmsg.push_back(msg);
                             }
                         }
                         break;
@@ -15050,14 +15061,13 @@ void CMainFrame::CloseMediaInternal(bool bNextIsQueued/* = false*/, bool bPendin
         HANDLE handle = m_evClosePrivateFinished;
         DWORD dwWait;
         ULONGLONG waitdur = 6000ULL;
+        if (app_closing) {
+            waitdur += 12000ULL;
+        }
         ULONGLONG tckill = GetTickCount64() + waitdur;
         bool killprocess = true;
         bool processmsg = true;
         bool extendedwait = false;
-        if (app_closing) {
-            waitdur += 12000ULL;
-        }
-        int pm = 0;
         bool file_checked = false;
         while (processmsg) {
             // This needs to at least wake for QS_SENDMESSAGE because otherwise graph won't terminate until this times out.
@@ -15071,34 +15081,15 @@ void CMainFrame::CloseMediaInternal(bool bNextIsQueued/* = false*/, bool bPendin
                     killprocess = false;
                     break;
                 case WAIT_OBJECT_0 + 1:
-                    pm = 0;
-                    while ((pm++ < 3) && PeekMessage(&msg, (HWND)-1, 0, 0, PM_REMOVE)) {
+                    while (PeekMessage(&msg, NULL, WM_RESET_DEVICE, WM_OSD_DRAW, PM_REMOVE)) {
+                        TRACE(_T("WM during graph close: msg=0x%x wp=%llu lp=%ld\n"), msg.message, msg.wParam, msg.lParam);
                         if (msg.message == WM_QUIT) {
                             processmsg = false;
-                        } else if (msg.message == 0) {
-                            // ignore
-                        } else if (msg.message == WM_GRAPHNOTIFY || msg.message == WM_RESET_DEVICE) {
-                            // ignore
                         } else if (msg.message == WM_OSD_HIDE) {
                             DispatchMessage(&msg);
-                        } else if (msg.message == WM_OSD_DRAW) {
-                            // ignore
-                        } else if (msg.message == WM_CLOSE) {
-                            if (bNextIsQueued) {
-                                processmsg = false;
-                            } else {
-                                // postpone
-                                postponedmsg.push_front(msg);
-                            }
-                        } else if (msg.message == WM_SYSCOMMAND || msg.message == WM_APPCOMMAND || msg.message == WM_DISPLAYCHANGE || msg.message >= WM_APP && msg.message < WM_APP + 100) {
-                            // postpone
-                            postponedmsg.push_front(msg);
-                        } else {
-                            if (msg.message != WM_PAINT && msg.message != WM_KEYUP && msg.message != WM_MOUSEMOVE && msg.message != 0xc03e) {
-                                TRACE(_T("Dispatch WM during graph close: msg=0x%x wp=%llu lp=%ld\n"), msg.message, msg.wParam, msg.lParam);
-                            }
-                            TranslateMessage(&msg);
-                            DispatchMessage(&msg);
+                        } else if (msg.message == WM_SAVESETTINGS) {
+                             // postpone
+                             postponedmsg.push_back(msg);
                         }
                     }
                     break;
@@ -15190,11 +15181,8 @@ void CMainFrame::CloseMediaInternal(bool bNextIsQueued/* = false*/, bool bPendin
     }
 
     // purge possible queued graph events
-    while (PeekMessage(&msg, nullptr, WM_GRAPHNOTIFY, WM_GRAPHNOTIFY, PM_REMOVE)) {
-        TRACE(L"Purged queued graph event\n");
-    }
-    if (PeekMessage(&msg, nullptr, WM_RESET_DEVICE, WM_RESET_DEVICE, PM_REMOVE)) {
-        TRACE(L"Purged queued WM_RESET_DEVICE\n");
+    while (PeekMessage(&msg, nullptr, WM_RESET_DEVICE, WM_GRAPHNOTIFY, PM_REMOVE)) {
+        TRACE(L"Purged queued wm: msg=0x%x\n", msg.message);
     }
 
     // graph is destroyed, update stuff
@@ -15258,6 +15246,7 @@ void CMainFrame::SetLoadState(MLS eState)
     }
 
     m_eMediaLoadState = eState;
+    CrashReporter::LogEvent(CrashEvent::LoadState, static_cast<int>(eState));
     m_api.SendApiNotify(CMD_STATE, static_cast<int>(eState));
     if (eState == MLS::LOADED) {
         m_controls.DelayShowNotLoaded(false);
@@ -16350,6 +16339,27 @@ void CMainFrame::UpdateDXVAStatus()
         DXVAInfo = _T("H/W Decoder  : None / Unknown");
     }
     GetRenderersData()->m_strDXVAInfo = DXVAInfo;
+
+    if (CrashReporter::IsEnabled()) {
+        int hwaccel = -1;
+        LPCWSTR decoder = nullptr;
+        if (pBF) {
+            if (CComQIPtr<ILAVVideoSettings> pLAVVideoSettings = pBF) {
+                hwaccel = pLAVVideoSettings->GetHWAccel();
+            }
+            if (CComQIPtr<ILAVVideoStatus> pLAVVideoStatus = pBF) {
+                decoder = pLAVVideoStatus->GetActiveDecoderName();
+            }
+        }
+        int renderType = -1;
+        if (CComQIPtr<IExFilterConfig> pMPCVR = FindFilter(CLSID_MPCVR, m_graph.m_pGB)) {
+            int v = 0;
+            if (SUCCEEDED(pMPCVR->Flt_GetInt("renderType", &v))) {
+                renderType = v;
+            }
+        }
+        CrashReporter::UpdatePlaybackInfo(AfxGetAppSettings().iDSVideoRendererType, renderType, hwaccel, decoder);
+    }
 }
 
 bool CMainFrame::GetDecoderType(CString& type) const
@@ -16585,6 +16595,25 @@ CString CMainFrame::getBestTitle(bool fTitleBarTextTitle) {
     }
 
     return L"";
+}
+
+CString CMainFrame::GetAlbumTag() const
+{
+    // IAMMediaContent has no album, read the container tag from the splitter instead
+    CString album;
+    for (const auto& pAMMC : m_graph.m_pAMMC) {
+        if (CComQIPtr<IPropertyBag> pPB = pAMMC) {
+            CComVariant var;
+            if (SUCCEEDED(pPB->Read(L"album", &var, nullptr)) && var.vt == VT_BSTR) {
+                CString tag(var.bstrVal);
+                tag.Trim();
+                if (!tag.IsEmpty()) {
+                    album = tag;
+                }
+            }
+        }
+    }
+    return album;
 }
 
 LRESULT CMainFrame::OnSmtcSeek(WPARAM wParam, LPARAM lParam)

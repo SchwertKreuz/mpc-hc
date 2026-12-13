@@ -1458,7 +1458,7 @@ void CMainFrame::ShowTrayIcon(bool bShow)
             nid.uVersion = NOTIFYICON_VERSION_4;
             nid.hIcon = (HICON)LoadImage(AfxGetInstanceHandle(), MAKEINTRESOURCE(IDR_MAINFRAME),
                                          IMAGE_ICON, 16, 16, LR_DEFAULTCOLOR);
-            StringCchCopy(nid.szTip, _countof(nid.szTip), _T("MPC-HC"));
+            StringCchCopy(nid.szTip, _countof(nid.szTip), MPCHC_TC_NAME);
             if (Shell_NotifyIcon(NIM_ADD, &nid) && Shell_NotifyIcon(NIM_SETVERSION, &nid)) {
                 m_bTrayIcon = true;
             }
@@ -11966,7 +11966,7 @@ void CMainFrame::OpenSetupStatusBar()
 // Called from GraphThread
 void CMainFrame::OpenSetupWindowTitle(bool reset /*= false*/)
 {
-    CString title(StrRes(IDR_MAINFRAME));
+    CString title(MPCHC_TC_NAME);
 #ifdef MPCHC_LITE
     title += _T(" Lite");
 #endif

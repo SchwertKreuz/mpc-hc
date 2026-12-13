@@ -254,7 +254,7 @@ CAppSettings::CAppSettings()
     , fRemainingTime(false)
     , bHighPrecisionTimer(false)
     , bTimerShowPercentage(false)
-    , bTimerTimecode(false)
+    , bTimerTimecode(true)
     , fLastFullScreen(false)
     , fEnableEDLEditor(false)
     , hMasterWnd(nullptr)
@@ -278,7 +278,7 @@ CAppSettings::CAppSettings()
     , bEnableCrashReporter(true)
     , nStreamPosPollerInterval(100)
     , bShowLangInStatusbar(false)
-    , bShowFPSInStatusbar(false)
+    , bShowFPSInStatusbar(true)
     , bShowABMarksInStatusbar(false)
     , bShowVideoInfoInStatusbar(true)
     , bShowAudioFormatInStatusbar(true)
@@ -2334,7 +2334,7 @@ void CAppSettings::LoadSettings()
     fRemainingTime = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_REMAINING_TIME, FALSE);
     bHighPrecisionTimer = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_HIGH_PRECISION_TIMER, FALSE);
     bTimerShowPercentage = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_TIMER_SHOW_PERCENTAGE, FALSE);
-    bTimerTimecode = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_TIMER_TIMECODE, FALSE);
+    bTimerTimecode = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_TIMER_TIMECODE, TRUE);
 
     nUpdaterAutoCheck = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_UPDATER_AUTO_CHECK, AUTOUPDATE_UNKNOWN);
     nUpdaterDelay = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_UPDATER_DELAY, 7);
@@ -2416,7 +2416,7 @@ void CAppSettings::LoadSettings()
 
     nStreamPosPollerInterval = pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_TIME_REFRESH_INTERVAL, 100);
     bShowLangInStatusbar = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SHOW_LANG_STATUSBAR, FALSE);
-    bShowFPSInStatusbar = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SHOW_FPS_STATUSBAR, FALSE);
+    bShowFPSInStatusbar = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SHOW_FPS_STATUSBAR, TRUE);
     bShowABMarksInStatusbar = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SHOW_ABMARKS_STATUSBAR, FALSE);
     bShowVideoInfoInStatusbar = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SHOW_VIDEOINFO_STATUSBAR, TRUE);
     bShowAudioFormatInStatusbar = !!pApp->GetProfileInt(IDS_R_SETTINGS, IDS_RS_SHOW_AUDIOFORMAT_STATUSBAR, TRUE);

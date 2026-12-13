@@ -31,7 +31,7 @@
 #include "MpcAudioRenderer.h"
 
 // option names
-#define OPT_REGKEY_AudRend          L"Software\\MPC-HC Filters\\MPC Audio Renderer"
+#define OPT_REGKEY_AudRend          L"Software\\MPC-HC-TC Filters\\MPC Audio Renderer"
 #define OPT_SECTION_AudRend         L"Filters\\MPC Audio Renderer"
 #define OPT_DeviceMode              L"DeviceMode"
 #define OPT_WasapiMethod            L"WasapiMethod"

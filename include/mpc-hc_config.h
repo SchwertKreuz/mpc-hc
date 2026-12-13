@@ -37,6 +37,11 @@
 #define MPCHC_TC_NAME _T("MPC-HC-TC")
 #define MPCHC_DISABLE_UPDATE_CHECK 1
 
+// The settings are kept apart from those of MPC-HC
+#define MPCHC_SETTINGS_ROOT_KEY _T("Software\\MPC-HC-TC")
+#define MPCHC_SETTINGS_KEY      _T("Software\\MPC-HC-TC\\MPC-HC-TC")
+#define MPCHC_APPDATA_DIR       _T("MPC-HC-TC")
+
 #define WEBSITE_URL  _T("https://github.com/SchwertKreuz/mpc-hc/releases")
 #define DOWNLOAD_URL _T("https://github.com/SchwertKreuz/mpc-hc/releases")
 #define UPDATE_URL   _T("https://github.com/clsid2/mpc-hc/raw/develop/version.txt")

@@ -612,8 +612,11 @@ STDMETHODIMP CEVRAllocatorPresenter::ProcessMessage(MFVP_MESSAGE_TYPE eMessage, 
             break;
 
         case MFVP_MESSAGE_FLUSH:                    // The presenter should discard any pending samples
-            SetEvent(m_hEvtFlush);
+            // Set the flag first: the render thread clears it when it has handled the event. If that
+            // happened before the flag was set here, the flag stayed set and every sample after the
+            // flush was dropped, so the picture stayed frozen until the next flush.
             m_bEvtFlush = true;
+            SetEvent(m_hEvtFlush);
             TRACE_EVR("EVR: MFVP_MESSAGE_FLUSH\n");
             while (WaitForSingleObject(m_hEvtFlush, 1) == WAIT_OBJECT_0) {
                 ;

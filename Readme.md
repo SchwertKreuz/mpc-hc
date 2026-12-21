@@ -6,7 +6,7 @@
 - **Timecode in the timer**: right-click the time in the status bar (or the seekbar time) and check **Timecode** to show the position, duration and remaining time as `HH:MM:SS:FF`, like editing software. 29.97 fps uses drop-frame timecode (`HH:MM:SS;FF`). The frame shown in the timecode always matches the frame on screen.
 - **FPS with up to 3 decimals** in the status bar: `23.976 fps` instead of `23.98 fps`.
 - **Seeks go to the start of the shown frame**, so frame step, Go To, seekbar clicks and jumps all show the frame that matches the position (MPC-HC can be one frame off).
-- **No update check against MPC-HC**: Help > Check for updates opens the [MPC-HC-TC releases](https://github.com/SchwertKreuz/mpc-hc/releases) page, and the automatic check is turned off, so the player doesn't offer to replace itself with MPC-HC.
+- **Own update check**: Help > Check for updates and the optional automatic check look at the [MPC-HC-TC releases](https://github.com/SchwertKreuz/mpc-hc/releases), not at those of MPC-HC, so the player doesn't offer to replace itself with MPC-HC.
 - The Japanese translation includes the new Timecode menu item.
 
 MPC-HC-TC keeps its own settings, separate from those of MPC-HC (up to 2.8.5.56 the two shared their settings). Both can be installed side by side. On a first install the installer can copy the settings of MPC-HC.
@@ -33,7 +33,7 @@ MPC-HC-TC は [MPC-HC](https://github.com/clsid2/mpc-hc) の**非公式 fork** �
 - ステータスバー（またはシークバー）の時間を右クリックして「タイムコード」にチェックを入れると、位置・総時間・残り時間を `HH:MM:SS:FF` で表示します（29.97 fps はドロップフレーム `HH:MM:SS;FF`）。表示は画面に映っているフレームと一致します。
 - ステータスバーの FPS を小数3桁まで表示します（`23.98 fps` ではなく `23.976 fps`）。
 - シーク先を「映っているフレームの開始時刻」にそろえるので、コマ送り・移動・シークバーのクリックで映像と時間がずれません。
-- MPC-HC の更新確認はしません。「ヘルプ → 更新の確認」は MPC-HC-TC のリリースページを開きます。
+- 更新の確認（「ヘルプ → 更新の確認」と、任意の自動確認）は、MPC-HC ではなく MPC-HC-TC のリリースを見ます。
 - 設定は MPC-HC とは別に保存します（2.8.5.56 までは共有していました）。MPC-HC と並べて使えます。初回のインストール時に、MPC-HC の設定をコピーするか選べます。
 - ライセンスは MPC-HC と同じ GPL v3 です。各リリースのソースは、このリポジトリのタグを付けたコミットです。
 

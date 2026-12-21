@@ -37,6 +37,7 @@ UpdateCheckerDlg::UpdateCheckerDlg(Update_Status updateStatus, const Version& la
             m_text.Format(IDS_NEW_UPDATE_AVAILABLE,
                           latestVersion.ToString().GetString(),
                           UpdateChecker::MPC_HC_VERSION.ToString().GetString());
+            m_text.Replace(_T("MPC-HC"), MPCHC_TC_NAME);
             break;
         case UPDATER_LATEST_STABLE:
             m_text.LoadString(IDS_USING_LATEST_STABLE);

@@ -32,12 +32,11 @@
 #endif
 
 // MPC-HC-TC: unofficial fork of MPC-HC, not affiliated with the MPC-HC project.
-// Its links point to the fork, and it doesn't check the official releases for updates,
-// which would offer to replace it with a version without its changes.
+// Its links point to the fork, and it checks the releases of the fork for updates: the official
+// ones would replace it with a version without its changes.
 #define MPCHC_TC_NAME _T("MPC-HC-TC")
 // Shown next to the copyright of MPC-HC, which has to stay: GPL v3 5a) asks for a dated notice of the changes
 #define MPCHC_TC_NOTICE _T("modified 2026 by SchwertKreuz")
-#define MPCHC_DISABLE_UPDATE_CHECK 1
 
 // The settings are kept apart from those of MPC-HC
 #define MPCHC_SETTINGS_ROOT_KEY _T("Software\\MPC-HC-TC")
@@ -46,8 +45,10 @@
 
 #define WEBSITE_URL  _T("https://github.com/SchwertKreuz/mpc-hc/releases")
 #define DOWNLOAD_URL _T("https://github.com/SchwertKreuz/mpc-hc/releases")
-#define UPDATE_URL   _T("https://github.com/clsid2/mpc-hc/raw/develop/version.txt")
-#define BACKUP_UPDATE_URL   _T("https://cdn.jsdelivr.net/gh/clsid2/mpc-hc@develop/version.txt")
+// Every release needs a version.txt with its version (like 2.8.7.18) next to the installer.
+// GitHub serves the one of the latest published release here, so drafts are not offered.
+#define UPDATE_URL   _T("https://github.com/SchwertKreuz/mpc-hc/releases/latest/download/version.txt")
+#define BACKUP_UPDATE_URL   UPDATE_URL
 #define TRAC_URL     _T("https://github.com/SchwertKreuz/mpc-hc/issues")
 #define BUGS_URL     _T("https://github.com/SchwertKreuz/mpc-hc/issues")
 

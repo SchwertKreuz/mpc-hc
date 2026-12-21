@@ -88,7 +88,7 @@ Update_Status UpdateChecker::IsUpdateAvailable(const Version& currentVersion, bo
             osVersionStr += _T(" x64");
         }
 
-        CString headersFmt = _T("User-Agent: MPC-HC");
+        CString headersFmt = _T("User-Agent: ") MPCHC_TC_NAME;
         if (VersionInfo::Is64Bit()) {
             headersFmt += _T(" (64-bit)");
         }
@@ -223,17 +223,15 @@ int UpdateChecker::CompareVersion(const Version& v1, const Version& v2)
 
 bool UpdateChecker::IsAutoUpdateEnabled()
 {
-#if MPCHC_DISABLE_UPDATE_CHECK
-    return false;
-#else
     int& status = AfxGetAppSettings().nUpdaterAutoCheck;
 
     if (status == AUTOUPDATE_UNKNOWN) { // First run
-        status = (AfxMessageBox(IDS_UPDATE_CONFIG_AUTO_CHECK, MB_ICONQUESTION | MB_YESNO, 0) == IDYES) ? AUTOUPDATE_ENABLE : AUTOUPDATE_DISABLE;
+        CString question(StrRes(IDS_UPDATE_CONFIG_AUTO_CHECK));
+        question.Replace(_T("MPC-HC"), MPCHC_TC_NAME);
+        status = (AfxMessageBox(question, MB_ICONQUESTION | MB_YESNO, 0) == IDYES) ? AUTOUPDATE_ENABLE : AUTOUPDATE_DISABLE;
     }
 
     return (status == AUTOUPDATE_ENABLE);
-#endif
 }
 
 bool UpdateChecker::IsTimeToAutoUpdate()
@@ -289,12 +287,6 @@ static UINT RunCheckForUpdateThread(LPVOID pParam)
 
 void UpdateChecker::CheckForUpdate(bool autoCheck /*= false*/)
 {
-#if MPCHC_DISABLE_UPDATE_CHECK
-    // Show the fork's releases instead of checking the official ones
-    if (!autoCheck) {
-        ShellExecute(nullptr, _T("open"), DOWNLOAD_URL, nullptr, nullptr, SW_SHOWNORMAL);
-    }
-#else
     if (autoCheck && !IsTimeToAutoUpdate()) {
         return;
     }
@@ -316,7 +308,6 @@ void UpdateChecker::CheckForUpdate(bool autoCheck /*= false*/)
             bIsCheckingForUpdate = false;
         }
     }
-#endif
 }
 
 void UpdateChecker::HandleCheckResult(const UpdateCheckResult& result, CWnd* pParent, std::unique_ptr<UpdateCheckerDlg>& pDlg)

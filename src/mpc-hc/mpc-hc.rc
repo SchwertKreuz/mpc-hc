@@ -143,7 +143,7 @@ BEGIN
     CTEXT           "Hold shift for immediate changes when clicking something",IDC_STATIC_CM3,6,294,343,8
 END
 
-IDD_GOTO_DLG DIALOGEX 0, 0, 186, 120
+IDD_GOTO_DLG DIALOGEX 0, 0, 186, 177
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Go To..."
 FONT 9, "Segoe UI", 400, 0, 0x1
@@ -156,6 +156,10 @@ BEGIN
     LTEXT           "Frame",IDC_STATIC,10,99,35,8
     EDITTEXT        IDC_EDIT2,47,96,81,14,ES_AUTOHSCROLL | WS_TABSTOP
     PUSHBUTTON      "Go!",IDC_OK2,131,96,50,14
+    LTEXT           "Enter the timecode of a frame using the format [[hh:]mm:]ss:ff. The separators can be left out.",IDC_STATIC,5,121,173,26
+    LTEXT           "Timecode",IDC_STATIC,10,156,36,8
+    EDITTEXT        IDC_EDIT3,47,153,81,14,ES_AUTOHSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Go!",IDC_OK3,131,153,50,14
 END
 
 IDD_OPEN_DLG DIALOGEX 0, 0, 260, 115

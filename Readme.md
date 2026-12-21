@@ -4,6 +4,8 @@
 
 ### Changes from MPC-HC
 - **Timecode in the timer**: right-click the time in the status bar (or the seekbar time) and check **Timecode** to show the position, duration and remaining time as `HH:MM:SS:FF`, like editing software. 29.97 fps uses drop-frame timecode (`HH:MM:SS;FF`). The frame shown in the timecode always matches the frame on screen.
+- **Start timecode**: the timecode starts at the one stored in the timecode track of MOV, MP4 and MXF files (e.g. `01:00:00:00`), with the drop-frame or non-drop-frame numbering set there. Without a timecode track it starts at `00:00:00:00`, and 59.94 fps is numbered as non-drop-frame.
+- **Go To accepts a timecode** (`HH:MM:SS:FF`; the separators and the leading parts can be left out, so `105` is 1 second and 5 frames).
 - **FPS with up to 3 decimals** in the status bar: `23.976 fps` instead of `23.98 fps`.
 - **Seeks go to the start of the shown frame**, so frame step, Go To, seekbar clicks and jumps all show the frame that matches the position (MPC-HC can be one frame off).
 - **Own update check**: Help > Check for updates and the optional automatic check look at the [MPC-HC-TC releases](https://github.com/SchwertKreuz/mpc-hc/releases), not at those of MPC-HC, so the player doesn't offer to replace itself with MPC-HC.
@@ -14,6 +16,7 @@ MPC-HC-TC keeps its own settings, separate from those of MPC-HC (up to 2.8.5.56 
 ### Known limits
 - With a variable frame rate, the timecode is calculated from the average rate and can be off.
 - With interlaced video, stepping back can move by a different number of frames than expected.
+- With MPEG-TS files, seeking while paused can show a later frame than the timecode says.
 - After a frame step, the timecode can lag one frame behind until the next step.
 - MPC Video Renderer, which comes with MPC-HC, is not included. HDR video needs it (or madVR) for correct colors; it can be installed separately and selected in Options > Playback > Output.
 - The installer is not signed, so Windows may show a warning about an unknown publisher.
@@ -31,6 +34,8 @@ git -C src/thirdparty/LAVFilters/msvc/libs/dav1d/dav1d apply ../../../../../../.
 MPC-HC-TC は [MPC-HC](https://github.com/clsid2/mpc-hc) の**非公式 fork** です。MPC-HC プロジェクトとは関係がなく、公認も受けていません。不具合の報告は MPC-HC ではなく[このリポジトリ](https://github.com/SchwertKreuz/mpc-hc/issues)へお願いします。
 
 - ステータスバー（またはシークバー）の時間を右クリックして「タイムコード」にチェックを入れると、位置・総時間・残り時間を `HH:MM:SS:FF` で表示します（29.97 fps はドロップフレーム `HH:MM:SS;FF`）。表示は画面に映っているフレームと一致します。
+- MOV / MP4 / MXF にタイムコードが入っていれば、その値（例: `01:00:00:00`）から表示します。ドロップフレームかどうかも素材に従います。入っていなければ `00:00:00:00` から始まり、59.94 fps はノンドロップフレームで数えます。
+- 「移動」でタイムコード（`HH:MM:SS:FF`）を入力できます。区切り記号と上の桁は省略できます（`105` は1秒5フレーム）。
 - ステータスバーの FPS を小数3桁まで表示します（`23.98 fps` ではなく `23.976 fps`）。
 - シーク先を「映っているフレームの開始時刻」にそろえるので、コマ送り・移動・シークバーのクリックで映像と時間がずれません。
 - 更新の確認（「ヘルプ → 更新の確認」と、任意の自動確認）は、MPC-HC ではなく MPC-HC-TC のリリースを見ます。
@@ -40,6 +45,7 @@ MPC-HC-TC は [MPC-HC](https://github.com/clsid2/mpc-hc) の**非公式 fork** �
 **既知の制限**
 - 可変フレームレートの動画では、平均のフレームレートで計算するため、タイムコードがずれることがあります。
 - インターレースの動画では、コマ戻しで動くフレーム数が合わないことがあります。
+- TS ファイルでは、一時停止中にシークすると、タイムコードより後ろのフレームが表示されることがあります。
 - コマ送りの直後、タイムコードの表示が次の操作まで1フレーム遅れることがあります。
 - MPC-HC に付属する MPC Video Renderer は入っていません。HDR の動画を正しい色で表示するには、これ（または madVR）が必要です。別に導入して「オプション → 再生 → 出力」で選べます。
 - インストーラーに署名がないため、発行元が不明という警告が出ることがあります。

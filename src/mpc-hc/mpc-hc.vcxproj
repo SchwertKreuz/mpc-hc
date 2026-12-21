@@ -321,6 +321,7 @@ if not exist "$(OutDir)LAVFilters" if exist "$(SolutionDir)bin\mpc-hc_x86\LAVFil
     <ClCompile Include="VideoGeometry.cpp" />
     <ClCompile Include="ApiBridge.cpp" />
     <ClCompile Include="SubtitleController.cpp" />
+    <ClCompile Include="Timecode.cpp" />
     <ClCompile Include="ShaderController.cpp" />
     <ClCompile Include="CommandLine.cpp" />
     <ClCompile Include="CommandLineParse.cpp" />
@@ -565,6 +566,7 @@ if not exist "$(OutDir)LAVFilters" if exist "$(SolutionDir)bin\mpc-hc_x86\LAVFil
     <ClInclude Include="SubtitlesProvidersUtils.h" />
     <ClInclude Include="SVGImage.h" />
     <ClInclude Include="TextPassThruFilter.h" />
+    <ClInclude Include="Timecode.h" />
     <ClInclude Include="TimerWrappers.h" />
     <ClInclude Include="Translations.h" />
     <ClInclude Include="TunerScanDlg.h" />

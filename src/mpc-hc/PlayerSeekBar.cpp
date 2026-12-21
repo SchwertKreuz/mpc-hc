@@ -419,7 +419,7 @@ CString CPlayerSeekBar::BuildTimeTemplate() const
         time = _T("00:00");
     }
     // '0' placeholders are reliably full-width, so the measured width never under-reserves.
-    if (s.bTimerTimecode && m_pMainFrame->GetTimecodeTimePerFrame() > 0) {
+    if (s.bTimerTimecode && m_pMainFrame->GetTimecode().IsValid()) {
         // The timecode always shows hours and replaces the high precision milliseconds with frames.
         if (rtWidest < oneHour) {
             time = _T("00:") + time;
@@ -640,7 +640,10 @@ void CPlayerSeekBar::GenerateToolTipText(REFERENCE_TIME rtPos)
     GUID timeFormat = m_pMainFrame->GetTimeFormat();
     if (timeFormat == TIME_FORMAT_MEDIA_TIME) {
         DVD_HMSF_TIMECODE tcNow = RT2HMS_r(rtPos);
-        if (tcNow.bHours > 0) {
+        const Timecode timecode = AfxGetAppSettings().bTimerTimecode ? m_pMainFrame->GetTimecode() : Timecode();
+        if (timecode.IsValid()) {
+            time = timecode.FormatPosition(timecode.FrameAt(rtPos));
+        } else if (tcNow.bHours > 0) {
             time.Format(_T("%02u:%02u:%02u"), tcNow.bHours, tcNow.bMinutes, tcNow.bSeconds);
         } else {
             time.Format(_T("%02u:%02u"), tcNow.bMinutes, tcNow.bSeconds);

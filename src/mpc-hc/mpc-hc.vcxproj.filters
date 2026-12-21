@@ -139,6 +139,7 @@
     <ClCompile Include="FGManagerBDA.cpp">
       <Filter>Graph</Filter>
     </ClCompile>
+    <ClCompile Include="Timecode.cpp" />
     <ClCompile Include="GoToDlg.cpp">
       <Filter>Modal Dialogs</Filter>
     </ClCompile>
@@ -717,6 +718,7 @@
     <ClInclude Include="FGManager.h">
       <Filter>Graph</Filter>
     </ClInclude>
+    <ClInclude Include="Timecode.h" />
     <ClInclude Include="GoToDlg.h">
       <Filter>Modal Dialogs</Filter>
     </ClInclude>

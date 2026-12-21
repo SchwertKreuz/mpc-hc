@@ -27,6 +27,7 @@
 #include "CMPCThemeDialog.h"
 #include "CMPCThemeEdit.h"
 #include "CMPCThemeMaskedEdit.h"
+#include "Timecode.h"
 
 
 // CGoToDlg dialog
@@ -35,21 +36,24 @@ class CGoToDlg : public CMPCThemeDialog
 {
     DECLARE_DYNAMIC(CGoToDlg)
 
-    enum { TYPE_TIME, TYPE_FRAME };
+    enum { TYPE_TIME, TYPE_FRAME, TYPE_TIMECODE };
 
 public:
-    CGoToDlg(REFERENCE_TIME time = -1, REFERENCE_TIME maxTime = -1, double fps = 0, bool audioOnly = false, CWnd* pParent = nullptr);   // standard constructor
+    CGoToDlg(REFERENCE_TIME time = -1, REFERENCE_TIME maxTime = -1, double fps = 0, bool audioOnly = false, const Timecode& timecode = Timecode(), CWnd* pParent = nullptr);   // standard constructor
     virtual ~CGoToDlg();
 
     CString m_timestr;
     CString m_framestr;
+    CString m_timecodestr;
     CMPCThemeMaskedEdit m_timeedit;
     CMPCThemeEdit m_frameedit;
+    CMPCThemeEdit m_timecodeedit;
 
     REFERENCE_TIME m_time;
     REFERENCE_TIME m_maxTime;
     double m_fps;
     bool m_bAudioOnly;
+    Timecode m_timecode;
 
     // Dialog Data
     enum { IDD = IDD_GOTO_DLG };
@@ -64,5 +68,6 @@ protected:
 public:
     afx_msg void OnParseTimeCode();
     afx_msg void OnParseFrameCode();
+    afx_msg void OnParseFrameTimecode();
     virtual void OnOK();
 };

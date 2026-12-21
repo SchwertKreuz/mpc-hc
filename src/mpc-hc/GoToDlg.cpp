@@ -28,12 +28,13 @@
 // CGoToDlg dialog
 
 IMPLEMENT_DYNAMIC(CGoToDlg, CMPCThemeDialog)
-CGoToDlg::CGoToDlg(REFERENCE_TIME time, REFERENCE_TIME maxTime, double fps, bool audioOnly, CWnd* pParent /*=nullptr*/)
+CGoToDlg::CGoToDlg(REFERENCE_TIME time, REFERENCE_TIME maxTime, double fps, bool audioOnly, const Timecode& timecode, CWnd* pParent /*=nullptr*/)
     : CMPCThemeDialog(CGoToDlg::IDD, pParent)
     , m_time(time)
     , m_maxTime(maxTime)
     , m_fps(fps)
     , m_bAudioOnly(audioOnly)
+    , m_timecode(timecode)
 {
     if (m_fps == 0 && !m_bAudioOnly) {
         CString str = AfxGetApp()->GetProfileString(IDS_R_SETTINGS, IDS_RS_GOTO_FPS, _T("0"));
@@ -53,8 +54,10 @@ void CGoToDlg::DoDataExchange(CDataExchange* pDX)
     CDialog::DoDataExchange(pDX);
     DDX_Text(pDX, IDC_EDIT1, m_timestr);
     DDX_Text(pDX, IDC_EDIT2, m_framestr);
+    DDX_Text(pDX, IDC_EDIT3, m_timecodestr);
     DDX_Control(pDX, IDC_EDIT1, m_timeedit);
     DDX_Control(pDX, IDC_EDIT2, m_frameedit);
+    DDX_Control(pDX, IDC_EDIT3, m_timecodeedit);
     fulfillThemeReqs();
 }
 
@@ -75,11 +78,16 @@ BOOL CGoToDlg::OnInitDialog()
     if (m_bAudioOnly) {
         GetDlgItem(IDC_EDIT2)->EnableWindow(FALSE);
         GetDlgItem(IDC_OK2)->EnableWindow(FALSE);
+    }
+    const bool bTimecode = m_timecode.IsValid() && !m_bAudioOnly;
+    if (!bTimecode) {
+        GetDlgItem(IDC_EDIT3)->EnableWindow(FALSE);
+        GetDlgItem(IDC_OK3)->EnableWindow(FALSE);
 
-        // Crop off the now-unused Frame section (instructions, IDC_EDIT2, IDC_OK2).
+        // Crop off the unused sections at the bottom: Timecode, and Frame for audio.
         // Shrink by the client-height delta so the non-client metrics stay DPI-correct.
-        CRect rcFull(0, 0, 186, 120);
-        CRect rcCropped(0, 0, 186, 63);
+        CRect rcFull(0, 0, 186, 177);
+        CRect rcCropped(0, 0, 186, m_bAudioOnly ? 63 : 120);
         MapDialogRect(&rcFull);
         MapDialogRect(&rcCropped);
         CRect rcWindow;
@@ -107,13 +115,22 @@ BOOL CGoToDlg::OnInitDialog()
             m_framestr.Format(_T("%d, %.3f"), (int)(m_fps * m_time / 10000000 + 1.5), m_fps);
         }
 
+        if (bTimecode) {
+            m_timecodestr = m_timecode.FormatPosition(m_timecode.FrameAt(m_time));
+        }
+
         UpdateData(FALSE);
 
         if (m_bAudioOnly) {
             m_timeedit.SetFocus();
             m_timeedit.SetSel(0, 0);
         } else {
-            switch (AfxGetApp()->GetProfileInt(IDS_R_SETTINGS, IDS_RS_GOTO_LAST_USED, TYPE_TIME)) {
+            const int defaultType = bTimecode && AfxGetAppSettings().bTimerTimecode ? TYPE_TIMECODE : TYPE_TIME;
+            int type = AfxGetApp()->GetProfileInt(IDS_R_SETTINGS, IDS_RS_GOTO_LAST_USED, defaultType);
+            if (type == TYPE_TIMECODE && !bTimecode) {
+                type = TYPE_TIME;
+            }
+            switch (type) {
                 default:
                 case TYPE_TIME:
                     m_timeedit.SetFocus();
@@ -122,6 +139,10 @@ BOOL CGoToDlg::OnInitDialog()
                 case TYPE_FRAME:
                     m_frameedit.SetFocus();
                     m_frameedit.SetSel(0, m_framestr.Find(','));
+                    break;
+                case TYPE_TIMECODE:
+                    m_timecodeedit.SetFocus();
+                    m_timecodeedit.SetSel(0, -1);
                     break;
             }
         }
@@ -138,6 +159,7 @@ BOOL CGoToDlg::OnInitDialog()
 BEGIN_MESSAGE_MAP(CGoToDlg, CMPCThemeDialog)
     ON_BN_CLICKED(IDC_OK1, OnParseTimeCode)
     ON_BN_CLICKED(IDC_OK2, OnParseFrameCode)
+    ON_BN_CLICKED(IDC_OK3, OnParseFrameTimecode)
 END_MESSAGE_MAP()
 
 
@@ -199,6 +221,21 @@ void CGoToDlg::OnParseFrameCode()
     }
 }
 
+void CGoToDlg::OnParseFrameTimecode()
+{
+    UpdateData();
+
+    AfxGetApp()->WriteProfileInt(IDS_R_SETTINGS, IDS_RS_GOTO_LAST_USED, TYPE_TIMECODE);
+
+    REFERENCE_TIME time;
+    if (m_timecode.ParsePosition(m_timecodestr, time)) {
+        m_time = time;
+        OnOK();
+    } else {
+        AfxMessageBox(IDS_GOTO_ERROR_PARSING_TIME, MB_ICONEXCLAMATION | MB_OK, 0);
+    }
+}
+
 void CGoToDlg::OnOK()
 {
     if (m_time > m_maxTime) {
@@ -215,6 +252,8 @@ BOOL CGoToDlg::PreTranslateMessage(MSG* pMsg)
             OnParseTimeCode();
         } else if (*GetFocus() == m_frameedit) {
             OnParseFrameCode();
+        } else if (*GetFocus() == m_timecodeedit) {
+            OnParseFrameTimecode();
         }
 
         return TRUE;

@@ -698,7 +698,6 @@ CMainFrame::CMainFrame()
     , m_fFrameSteppingActive(false)
     , m_nStepForwardCount(0)
     , m_rtStepForwardStart(0)
-    , m_dTimecodeTimePerFrame(0.0)
     , m_nVolumeBeforeFrameStepping(0)
     , m_fEndOfStream(false)
     , m_dwLastPause(0ULL)
@@ -4214,11 +4213,11 @@ void CMainFrame::OnUpdatePlayerStatus(CCmdUI* pCmdUI)
         }
     } else if (loadState == MLS::LOADED) {
         if (AfxGetAppSettings().bTimerTimecode) {
-            // The frame duration can change after the timer was last updated (it is only known once
+            // The timecode can change after the timer was last updated (it is only known once
             // the video is set up, and the timer isn't updated while paused), so update it then
-            const double dTimePerFrame = GetTimecodeTimePerFrame();
-            if (dTimePerFrame != m_dTimecodeTimePerFrame) {
-                m_dTimecodeTimePerFrame = dTimePerFrame;
+            const Timecode timecode = GetTimecode();
+            if (timecode != m_timerTimecode) {
+                m_timerTimecode = timecode;
                 OnTimer(TIMER_STREAMPOSPOLLER);
             }
         }
@@ -8655,7 +8654,7 @@ void CMainFrame::OnNavigateGoto()
 
     REFERENCE_TIME start, dur = -1;
     m_wndSeekBar.GetRange(start, dur);
-    CGoToDlg dlg(m_wndSeekBar.GetPos(), dur, atpf > 0.0 ? (1.0 / atpf) : 0.0, m_fAudioOnly);
+    CGoToDlg dlg(m_wndSeekBar.GetPos(), dur, atpf > 0.0 ? (1.0 / atpf) : 0.0, m_fAudioOnly, GetTimecode());
     if (IDOK != dlg.DoModal() || dlg.m_time < 0) {
         return;
     }
@@ -11031,6 +11030,10 @@ void CMainFrame::OpenFile(OpenFileData* pOFD)
         }
 
         if (bMainFile) {
+            if (rarHR == E_NOTIMPL) {
+                m_timecodeStart = ReadTimecodeStart(fn);
+            }
+
             bool bIsVideo = false;
             bool isRFS = false;
             CStringW entryRFS;
@@ -12709,6 +12712,7 @@ void CMainFrame::CloseMediaPrivate()
     m_fEndOfStream = false;
     m_bBuffering = false;
     m_rtDurationOverride = -1;
+    m_timecodeStart = TimecodeStart();
     m_bUsingDXVA = false;
     m_audioTrackCount = 0;
     m_subs.ResetAutoCopySubtitle();
@@ -16496,32 +16500,19 @@ REFTIME CMainFrame::GetAvgTimePerFrame() const
     return refAvgTimePerFrame;
 }
 
-double CMainFrame::GetTimecodeTimePerFrame() const
+Timecode CMainFrame::GetTimecode() const
 {
     // Audio-only files, capture and anything without a known frame rate fall back to the normal timer
     if (GetLoadState() != MLS::LOADED || m_fAudioOnly || !m_graph.m_pBV
             || (GetPlaybackMode() != PM_FILE && GetPlaybackMode() != PM_DVD)) {
-        return 0.0;
+        return {};
     }
 
     const REFERENCE_TIME rtAvgTimePerFrame = std::llround(GetAvgTimePerFrame() * 10000000.0);
     if (rtAvgTimePerFrame <= 0) {
-        return 0.0;
+        return {};
     }
-
-    // The average time per frame is rounded to 100ns, so frame numbers computed from it drift
-    // away from the real ones (333667 for 29.97 fps is 0.6ms late after 10 minutes).
-    // Use the exact frame duration of the usual N and N*1000/1001 fps frame rates.
-    for (const double scale : { 1.0, 1.001 }) {
-        const double fps = std::round(10000000.0 * scale / rtAvgTimePerFrame);
-        if (fps > 0.0) {
-            const double dTimePerFrame = 10000000.0 * scale / fps;
-            if (std::abs(dTimePerFrame - rtAvgTimePerFrame) <= 1.0) {
-                return dTimePerFrame;
-            }
-        }
-    }
-    return (double)rtAvgTimePerFrame;
+    return Timecode(GetExactTimePerFrame(rtAvgTimePerFrame), m_timecodeStart);
 }
 
 void CMainFrame::OnVideoSizeChanged(const bool bWasAudioOnly /*= false*/)

@@ -165,6 +165,20 @@ msgctxt "IDD_GOTO_DLG_IDC_OK2"
 msgid "Go!"
 msgstr "移動"
 
+msgctxt "IDD_GOTO_DLG_IDC_STATIC"
+msgid ""
+"Enter the timecode of a frame using the format [[hh:]mm:]ss:ff. The "
+"separators can be left out."
+msgstr "[[hh:]mm:]ss:ff の形式で、フレームのタイムコードを入力してください。区切り記号は省略可能です。"
+
+msgctxt "IDD_GOTO_DLG_IDC_STATIC"
+msgid "Timecode"
+msgstr "タイムコード"
+
+msgctxt "IDD_GOTO_DLG_IDC_OK3"
+msgid "Go!"
+msgstr "移動"
+
 msgctxt "IDD_OPEN_DLG_CAPTION"
 msgid "Open"
 msgstr "開く"

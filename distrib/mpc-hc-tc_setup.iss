@@ -20,7 +20,8 @@
 ; of MPC-HC, which can be installed next to MPC-HC-TC. Its settings are only read,
 ; to copy them on a first install when the user asks for it.
 ; Requirements: Inno Setup 6.3.2 or newer, the player, the language dlls and
-; mpciconlib.dll built in bin\mpc-hc_x64.
+; mpciconlib.dll built in bin\mpc-hc_x64, and the 64-bit MediaInfo.dll of
+; https://mediaarea.net/en/MediaInfo/Download/Windows in distrib\x64.
 
 #if VER < EncodeVer(6,3,2)
   #error Update your Inno Setup version (6.3.2 or newer)
@@ -46,6 +47,10 @@
 
 #ifnexist bindir + "\" + app_exe
   #error Compile MPC-HC-TC first
+#endif
+
+#ifnexist "x64\MediaInfo.dll"
+  #error Put the 64-bit MediaInfo.dll in distrib\x64 first
 #endif
 
 
@@ -163,6 +168,8 @@ Source: {#bindir}\LAVFilters64\*.dll;           DestDir: {app}\LAVFilters64; Com
 Source: {#bindir}\LAVFilters64\*.ax;            DestDir: {app}\LAVFilters64; Components: main;         Flags: ignoreversion
 Source: {#bindir}\LAVFilters64\*.manifest;      DestDir: {app}\LAVFilters64; Components: main;         Flags: ignoreversion
 Source: x64\d3dcompiler_47.dll;                 DestDir: {app};              Components: main;         Flags: ignoreversion; Check: not FileExists(ExpandConstant('{sys}\D3DCompiler_47.dll'))
+Source: x64\MediaInfo.dll;                      DestDir: {app};              Components: main;         Flags: ignoreversion
+Source: MediaInfo_License.html;                 DestDir: {app};              Components: main;         Flags: ignoreversion
 Source: x64\d3dx9_43.dll;                       DestDir: {app};              Components: main;         Flags: ignoreversion
 Source: ..\src\mpc-hc\res\shaders\dx9\*.hlsl;   DestDir: {app}\Shaders;      Components: main;         Flags: onlyifdoesntexist
 Source: ..\src\mpc-hc\res\shaders\dx11\*.hlsl;  DestDir: {app}\Shaders11;    Components: main;         Flags: onlyifdoesntexist

@@ -11,8 +11,15 @@
 
 MPC-HC-TC keeps its own settings, separate from those of MPC-HC (up to 2.8.5.56 the two shared their settings). Both can be installed side by side. On a first install the installer can copy the settings of MPC-HC.
 
+### Known limits
+- With a variable frame rate, the timecode is calculated from the average rate and can be off.
+- With interlaced video, stepping back can move by a different number of frames than expected.
+- After a frame step, the timecode can lag one frame behind until the next step.
+- MPC Video Renderer, which comes with MPC-HC, is not included. HDR video needs it (or madVR) for correct colors; it can be installed separately and selected in Options > Playback > Output.
+- The installer is not signed, so Windows may show a warning about an unknown publisher.
+
 ### License and source
-MPC-HC-TC is licensed under [GPL v3](/COPYING.txt), like MPC-HC. The source of every release is the commit tagged for it in this repository. The included LAV Filters, FFmpeg and other components keep their own licenses. `d3dx9_43.dll` and `d3dcompiler_47.dll` are Microsoft DirectX redistributable files, included as in MPC-HC.
+MPC-HC-TC is licensed under [GPL v3](/COPYING.txt), like MPC-HC. The source of every release is the commit tagged for it in this repository. The included LAV Filters, FFmpeg and other components keep their own licenses. `d3dx9_43.dll` and `d3dcompiler_47.dll` are Microsoft DirectX redistributable files, included as in MPC-HC. This product uses [MediaInfo](https://mediaarea.net/MediaInfo) library, Copyright (c) 2002-2025 MediaArea.net SARL; its license is in [MediaInfo_License.html](/distrib/MediaInfo_License.html).
 
 ### Building
 Build as described in [docs/Compilation.md](/docs/Compilation.md). With Visual Studio 2026 (MSVC 19.52), dav1d 1.5.3 in LAV Filters fails with error C7780; apply [patches/dav1d-msvc-stdatomic.patch](/patches/dav1d-msvc-stdatomic.patch) first (fixed in dav1d 1.5.5):
@@ -29,6 +36,13 @@ MPC-HC-TC は [MPC-HC](https://github.com/clsid2/mpc-hc) の**非公式 fork** �
 - MPC-HC の更新確認はしません。「ヘルプ → 更新の確認」は MPC-HC-TC のリリースページを開きます。
 - 設定は MPC-HC とは別に保存します（2.8.5.56 までは共有していました）。MPC-HC と並べて使えます。初回のインストール時に、MPC-HC の設定をコピーするか選べます。
 - ライセンスは MPC-HC と同じ GPL v3 です。各リリースのソースは、このリポジトリのタグを付けたコミットです。
+
+**既知の制限**
+- 可変フレームレートの動画では、平均のフレームレートで計算するため、タイムコードがずれることがあります。
+- インターレースの動画では、コマ戻しで動くフレーム数が合わないことがあります。
+- コマ送りの直後、タイムコードの表示が次の操作まで1フレーム遅れることがあります。
+- MPC-HC に付属する MPC Video Renderer は入っていません。HDR の動画を正しい色で表示するには、これ（または madVR）が必要です。別に導入して「オプション → 再生 → 出力」で選べます。
+- インストーラーに署名がないため、発行元が不明という警告が出ることがあります。
 
 ---
 

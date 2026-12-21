@@ -216,6 +216,7 @@ BOOL CAboutDlg::OnInitDialog()
     }
 
     UpdateData(FALSE);
+    SetDlgItemText(IDC_STATIC1, m_appname + _T(", ") + MPCHC_TC_NOTICE);
 
     GetDlgItem(IDOK)->SetFocus();
     fulfillThemeReqs();

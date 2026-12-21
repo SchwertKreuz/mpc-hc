@@ -5,6 +5,11 @@ adipose                 https://github.com/adipose/mpc-hc           Code, Transi
 nevcairiel              https://github.com/Nevcairiel/LAVFilters    LAVFilters author
 
 
+MPC-HC-TC (unofficial fork, not part of the MPC-HC project)
+-----------------------------------------------------------
+SchwertKreuz            https://github.com/SchwertKreuz/mpc-hc      Changes of MPC-HC-TC, since 2026
+
+
 Inactive
 --------
 _xxl                    <drevil_xxl@users.sourceforge.net>      FFmpeg

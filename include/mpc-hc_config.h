@@ -35,6 +35,8 @@
 // Its links point to the fork, and it doesn't check the official releases for updates,
 // which would offer to replace it with a version without its changes.
 #define MPCHC_TC_NAME _T("MPC-HC-TC")
+// Shown next to the copyright of MPC-HC, which has to stay: GPL v3 5a) asks for a dated notice of the changes
+#define MPCHC_TC_NOTICE _T("modified 2026 by SchwertKreuz")
 #define MPCHC_DISABLE_UPDATE_CHECK 1
 
 // The settings are kept apart from those of MPC-HC

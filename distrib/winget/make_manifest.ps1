@@ -26,8 +26,8 @@ $iss = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\mpc-hc-tc_setup.iss
 $appId = ($iss | Select-String '^AppId\s*=\s*\{(\{[0-9A-F-]+\})').Matches[0].Groups[1].Value
 
 function Save-Manifest([string]$Name, [string]$Type, [string]$Body) {
-    $schema = "# yaml-language-server: `$schema=https://aka.ms/winget-manifest.$Type.1.10.0.schema.json"
-    $text = "$schema`n`nPackageIdentifier: $id`nPackageVersion: $version`n$($Body.Trim())`nManifestType: $Type`nManifestVersion: 1.10.0`n"
+    $schema = "# yaml-language-server: `$schema=https://aka.ms/winget-manifest.$Type.1.28.0.schema.json"
+    $text = "$schema`n`nPackageIdentifier: $id`nPackageVersion: $version`n$($Body.Trim())`nManifestType: $Type`nManifestVersion: 1.28.0`n"
     [IO.File]::WriteAllText((Join-Path (Resolve-Path -LiteralPath $Out).ProviderPath $Name), $text.Replace("`r`n", "`n"))
 }
 

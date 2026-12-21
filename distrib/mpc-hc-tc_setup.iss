@@ -1,4 +1,4 @@
-; (C) 2009-2026 see Authors.txt
+﻿; (C) 2009-2026 see Authors.txt
 ;
 ; This file is part of MPC-HC-TC, an unofficial fork of MPC-HC. It is based on
 ; mpc-hc_setup.iss of MPC-HC.
@@ -17,7 +17,8 @@
 ; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 ; 64-bit only. Nothing here may touch the files, settings or file associations
-; of MPC-HC, which can be installed next to MPC-HC-TC.
+; of MPC-HC, which can be installed next to MPC-HC-TC. Its settings are only read,
+; to copy them on a first install when the user asks for it.
 ; Requirements: Inno Setup 6.3.2 or newer, the player, the language dlls and
 ; mpciconlib.dll built in bin\mpc-hc_x64.
 
@@ -35,6 +36,7 @@
 #define bindir        "..\bin\mpc-hc_x64"
 #define settings_root "Software\MPC-HC-TC"
 #define settings_key  "Software\MPC-HC-TC\MPC-HC-TC"
+#define mpchc_key     "Software\MPC-HC\MPC-HC"
 
 #if MPC_VERSION_REV > 0
   #define app_ver     str(MPC_VERSION_MAJOR) + "." + str(MPC_VERSION_MINOR) + "." + str(MPC_VERSION_PATCH) + "." + str(MPC_VERSION_REV)
@@ -128,6 +130,10 @@ Name: zh_TW; MessagesFile: Languages\ChineseTraditional.isl
 
 #include "custom_messages.iss"
 
+[CustomMessages]
+tsk_CopySettings=Copy the settings of MPC-HC (without the history)
+ja.tsk_CopySettings=MPC-HC の設定をコピーする（履歴は除く）
+
 
 [Types]
 Name: default;            Description: {cm:types_DefaultInstallation}
@@ -145,6 +151,7 @@ Name: desktopicon;        Description: {cm:CreateDesktopIcon};         GroupDesc
 Name: desktopicon\user;   Description: {cm:tsk_CurrentUser};           GroupDescription: {cm:AdditionalIcons}; Flags: exclusive
 Name: desktopicon\common; Description: {cm:tsk_AllUsers};              GroupDescription: {cm:AdditionalIcons}; Flags: unchecked exclusive
 Name: reset_settings;     Description: {cm:tsk_ResetSettings};         GroupDescription: {cm:tsk_Other};       Flags: checkedonce unchecked; Check: SettingsExist()
+Name: copy_settings;      Description: {cm:tsk_CopySettings};          GroupDescription: {cm:tsk_Other};       Flags: unchecked; Check: CanCopySettings()
 
 
 [Files]
@@ -196,6 +203,29 @@ begin
 end;
 
 
+// Settings of MPC-HC-TC are never overwritten with those of MPC-HC
+function CanCopySettings(): Boolean;
+begin
+  Result := not SettingsExist() and RegKeyExists(HKCU, '{#mpchc_key}\Settings');
+end;
+
+
+procedure CopySettings();
+var
+  ResultCode: Integer;
+begin
+  if Exec(ExpandConstant('{sys}\reg.exe'), 'copy "HKCU\{#mpchc_key}" "HKCU\{#settings_key}" /s /f', '', SW_HIDE,
+          ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then begin
+    RegDeleteKeyIncludingSubkeys(HKCU, '{#settings_key}\MediaHistory');
+    RegDeleteKeyIncludingSubkeys(HKCU, '{#settings_key}\PlaylistHistory');
+    RegDeleteKeyIncludingSubkeys(HKCU, '{#settings_key}\Recent File List');
+    RegDeleteKeyIncludingSubkeys(HKCU, '{#settings_key}\Recent Dub List');
+    RegDeleteValue(HKCU, '{#settings_key}', 'ExePath');
+  end else
+    Log('Copying the settings of MPC-HC failed');
+end;
+
+
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   // Hide the license page when upgrading
@@ -243,6 +273,9 @@ begin
       UnregisterFileTypes();
       DeleteSettings();
     end;
+
+    if WizardIsTaskSelected('copy_settings') then
+      CopySettings();
 
     // Start in the language of the installer, but keep the one of existing settings
     NewSettings := not SettingsExist();

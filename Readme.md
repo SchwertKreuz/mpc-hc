@@ -9,7 +9,7 @@
 - **No update check against MPC-HC**: Help > Check for updates opens the [MPC-HC-TC releases](https://github.com/SchwertKreuz/mpc-hc/releases) page, and the automatic check is turned off, so the player doesn't offer to replace itself with MPC-HC.
 - The Japanese translation includes the new Timecode menu item.
 
-MPC-HC-TC keeps its own settings, separate from those of MPC-HC (up to 2.8.5.56 the two shared their settings).
+MPC-HC-TC keeps its own settings, separate from those of MPC-HC (up to 2.8.5.56 the two shared their settings). Both can be installed side by side. On a first install the installer can copy the settings of MPC-HC.
 
 ### License and source
 MPC-HC-TC is licensed under [GPL v3](/COPYING.txt), like MPC-HC. The source of every release is the commit tagged for it in this repository. The included LAV Filters, FFmpeg and other components keep their own licenses. `d3dx9_43.dll` and `d3dcompiler_47.dll` are Microsoft DirectX redistributable files, included as in MPC-HC.
@@ -27,7 +27,7 @@ MPC-HC-TC は [MPC-HC](https://github.com/clsid2/mpc-hc) の**非公式 fork** �
 - ステータスバーの FPS を小数3桁まで表示します（`23.98 fps` ではなく `23.976 fps`）。
 - シーク先を「映っているフレームの開始時刻」にそろえるので、コマ送り・移動・シークバーのクリックで映像と時間がずれません。
 - MPC-HC の更新確認はしません。「ヘルプ → 更新の確認」は MPC-HC-TC のリリースページを開きます。
-- 設定は MPC-HC とは別に保存します（2.8.5.56 までは共有していました）。
+- 設定は MPC-HC とは別に保存します（2.8.5.56 までは共有していました）。MPC-HC と並べて使えます。初回のインストール時に、MPC-HC の設定をコピーするか選べます。
 - ライセンスは MPC-HC と同じ GPL v3 です。各リリースのソースは、このリポジトリのタグを付けたコミットです。
 
 ---

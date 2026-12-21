@@ -51,6 +51,7 @@
 #define BACKUP_UPDATE_URL   UPDATE_URL
 #define TRAC_URL     _T("https://github.com/SchwertKreuz/mpc-hc/issues")
 #define BUGS_URL     _T("https://github.com/SchwertKreuz/mpc-hc/issues")
+#define DONATE_URL   _T("https://ko-fi.com/schwertkreuz")
 
 #define USE_STATIC_UNRAR 1
 

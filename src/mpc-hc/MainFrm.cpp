@@ -8812,7 +8812,7 @@ void CMainFrame::OnHelpToolbarImages()
 
 void CMainFrame::OnHelpDonate()
 {
-    ShellExecute(m_hWnd, _T("open"), _T("https://github.com/clsid2/mpc-hc/issues/383"), nullptr, nullptr, SW_SHOWDEFAULT);
+    ShellExecute(m_hWnd, _T("open"), DONATE_URL, nullptr, nullptr, SW_SHOWDEFAULT);
 }
 
 //////////////////////////////////
